@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+
+<link href="https://fonts.googleapis.com/css2?family=Great+Vibes&display=swap" rel="stylesheet">
+
+<style>
+
+body{
+margin:0;
+background:black;
+display:flex;
+flex-direction:column;
+justify-content:center;
+align-items:center;
+height:100vh;
+overflow:hidden;
+color:white;
+}
+
+#stars{
+position:fixed;
+top:0;
+left:0;
+width:100%;
+height:100%;
+z-index:-1;
+}
+
+canvas{
+margin-bottom:25px;
+}
+
+.message, .message *{
+font-family:'Great Vibes', cursive !important;
+font-size:40px;
+text-align:center;
+line-height:1.7;
+max-width:800px;
+letter-spacing:1px;
+}
+
+</style>
+</head>
+
+<body>
+
+<canvas id="stars"></canvas>
+<canvas id="earth"></canvas>
+
+<div class="message">
+You are my world.<br>
+You are my everything.<br>
+And I want to keep you happy for an eternity.<br><br>
+I am really sorry for today Snowflake.<br>
+I HEART YOU SOOO MUCHHH
+</div>
+
+<canvas id="heart"></canvas>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+<script>
+
+/* -------- STARFIELD -------- */
+
+const starCanvas = document.getElementById("stars");
+const starCtx = starCanvas.getContext("2d");
+
+starCanvas.width = window.innerWidth;
+starCanvas.height = window.innerHeight;
+
+let stars = [];
+
+for(let i=0;i<400;i++){
+
+stars.push({
+x:Math.random()*starCanvas.width,
+y:Math.random()*starCanvas.height,
+size:Math.random()*2,
+speed:Math.random()*0.3
+});
+
+}
+
+function animateStars(){
+
+starCtx.clearRect(0,0,starCanvas.width,starCanvas.height);
+
+starCtx.fillStyle="white";
+
+stars.forEach(star=>{
+star.y+=star.speed;
+
+if(star.y>starCanvas.height){
+star.y=0;
+star.x=Math.random()*starCanvas.width;
+}
+
+starCtx.beginPath();
+starCtx.arc(star.x,star.y,star.size,0,Math.PI*2);
+starCtx.fill();
+
+});
+
+requestAnimationFrame(animateStars);
+}
+
+animateStars();
+
+
+
+/* -------- EARTH -------- */
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(75,1,0.1,1000);
+
+const renderer = new THREE.WebGLRenderer({
+canvas:document.getElementById('earth'),
+alpha:true
+});
+
+renderer.setSize(420,420);
+camera.position.z = 2.3;
+
+const loader = new THREE.TextureLoader();
+
+loader.load(
+'https://threejs.org/examples/textures/land_ocean_ice_cloud_2048.jpg',
+function(texture){
+
+const canvas = document.createElement('canvas');
+const ctx = canvas.getContext('2d');
+
+canvas.width = texture.image.width;
+canvas.height = texture.image.height;
+
+ctx.drawImage(texture.image,0,0);
+
+const imgData = ctx.getImageData(0,0,canvas.width,canvas.height).data;
+
+const positions=[];
+const colors=[];
+
+const radius=1;
+const segments=180;
+
+for(let i=0;i<segments;i++){
+for(let j=0;j<segments;j++){
+
+const u=i/segments;
+const v=j/segments;
+
+const theta=u*Math.PI;
+const phi=v*2*Math.PI;
+
+const x=radius*Math.sin(theta)*Math.cos(phi);
+const y=radius*Math.cos(theta);
+const z=radius*Math.sin(theta)*Math.sin(phi);
+
+const px=Math.floor(u*canvas.width);
+const py=Math.floor(v*canvas.height);
+
+const index=(py*canvas.width+px)*4;
+
+const r=imgData[index];
+const g=imgData[index+1];
+const b=imgData[index+2];
+
+positions.push(x,y,z);
+
+if(g>b){
+colors.push(0.1,0.8,0.2);
+}else{
+colors.push(0.2,0.5,1);
+}
+
+}
+}
+
+const geometry=new THREE.BufferGeometry();
+
+geometry.setAttribute('position',
+new THREE.Float32BufferAttribute(positions,3));
+
+geometry.setAttribute('color',
+new THREE.Float32BufferAttribute(colors,3));
+
+const material=new THREE.PointsMaterial({
+size:0.015,
+vertexColors:true
+});
+
+const earth=new THREE.Points(geometry,material);
+scene.add(earth);
+
+
+/* ATMOSPHERE GLOW */
+
+const glowGeometry=new THREE.SphereGeometry(1.08,64,64);
+
+const glowMaterial=new THREE.MeshBasicMaterial({
+color:0x3399ff,
+transparent:true,
+opacity:0.15
+});
+
+const glow=new THREE.Mesh(glowGeometry,glowMaterial);
+
+scene.add(glow);
+
+
+function animate(){
+
+requestAnimationFrame(animate);
+
+earth.rotation.y+=0.0015;
+glow.rotation.y+=0.0015;
+
+renderer.render(scene,camera);
+
+}
+
+animate();
+
+});
+
+
+/* -------- HEART -------- */
+
+const heartCanvas=document.getElementById("heart");
+
+const heartRenderer=new THREE.WebGLRenderer({
+canvas:heartCanvas,
+alpha:true
+});
+
+heartRenderer.setSize(320,240);
+
+const heartScene=new THREE.Scene();
+
+const heartCamera=new THREE.PerspectiveCamera(75,320/240,0.1,1000);
+heartCamera.position.z=5;
+
+const heartPositions=[];
+
+for(let t=0;t<Math.PI*2;t+=0.02){
+
+let x=16*Math.pow(Math.sin(t),3);
+
+let y=
+13*Math.cos(t)-
+5*Math.cos(2*t)-
+2*Math.cos(3*t)-
+Math.cos(4*t);
+
+heartPositions.push(x/20,y/20,0);
+
+}
+
+const heartGeometry=new THREE.BufferGeometry();
+
+heartGeometry.setAttribute('position',
+new THREE.Float32BufferAttribute(heartPositions,3));
+
+const heartMaterial=new THREE.PointsMaterial({
+color:0xff2a2a,
+size:0.06
+});
+
+const heart=new THREE.Points(heartGeometry,heartMaterial);
+
+heartScene.add(heart);
+
+let beat=1;
+
+function animateHeart(){
+
+requestAnimationFrame(animateHeart);
+
+beat+=0.05;
+
+let scale=1+Math.sin(beat)*0.1;
+
+heart.scale.set(scale,scale,scale);
+
+heartRenderer.render(heartScene,heartCamera);
+
+}
+
+animateHeart();
+
+</script>
+
+</body>
+</html>
